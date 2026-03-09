@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+
+{% block title %}Détails du Bon de Commande{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1><i class="fas fa-file-invoice"></i> Bon de Commande {{ bon_commande.numero_po }}</h1>
+    </div>
+    <div class="col-auto">
+        <a href="{{ url_for('index') }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Retour
+        </a>
+    </div>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<div class="row">
+    <!-- PO Information -->
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-info-circle"></i> Informations</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <td><strong>N° PO:</strong></td>
+                        <td>{{ bon_commande.numero_po }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Fournisseur:</strong></td>
+                        <td>{{ bon_commande.fournisseur.nom if bon_commande.fournisseur else 'N/A' }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Date de création:</strong></td>
+                        <td>{{ bon_commande.date_creation.strftime('%d/%m/%Y') if bon_commande.date_creation else '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Statut:</strong></td>
+                        <td>
+                            {% if bon_commande.statut == 'Brouillon' %}
+                            <span class="badge bg-secondary">Brouillon</span>
+                            {% elif bon_commande.statut == 'En validation' %}
+                            <span class="badge bg-warning text-dark">En validation</span>
+                            {% elif bon_commande.statut == 'Validé' %}
+                            <span class="badge bg-success">Validé</span>
+                            {% elif bon_commande.statut == 'Refusé' %}
+                            <span class="badge bg-danger">Refusé</span>
+                            {% elif bon_commande.statut == 'Annulé' %}
+                            <span class="badge bg-dark">Annulé</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ bon_commande.statut }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% if bon_commande.semaine_livraison %}
+                    <tr>
+                        <td><strong>Semaine livraison:</strong></td>
+                        <td>{{ bon_commande.semaine_livraison }}</td>
+                    </tr>
+                    {% endif %}
+                    {% if bon_commande.payment_terms %}
+                    <tr>
+                        <td><strong>Terms Paiement:</strong></td>
+                        <td>{{ bon_commande.payment_terms }}</td>
+                    </tr>
+                    {% endif %}
+                </table>
+
+                <!-- Actions -->
+                <div class="d-grid gap-2 mt-3">
+                    {% if bon_commande.fichier_pdf %}
+                    <a href="{{ url_for('download_po', po_id=bon_commande.id) }}" class="btn btn-success">
+                        <i class="fas fa-download"></i> Télécharger PDF
+                    </a>
+                    {% endif %}
+                    
+                    {% if bon_commande.statut == 'Brouillon' %}
+                    <a href="{{ url_for('edit_po', po_id=bon_commande.id) }}" class="btn btn-primary">
+                        <i class="fas fa-edit"></i> Modifier
+                    </a>
+                    <form method="POST" action="{{ url_for('submit_po', po_id=bon_commande.id) }}" class="d-grid">
+                        <button type="submit" class="btn btn-warning">
+                            <i class="fas fa-paper-plane"></i> Soumettre pour validation
+                        </button>
+                    </form>
+                    {% endif %}
+                    
+                    {% if bon_commande.statut == 'En validation' %}
+                    <form method="POST" action="{{ url_for('approve_po', po_id=bon_commande.id) }}" class="d-grid">
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-check"></i> Approuver
+                        </button>
+                    </form>
+                    <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#rejectModal">
+                        <i class="fas fa-times"></i> Refuser
+                    </button>
+                    {% endif %}
+                    
+                    {% if bon_commande.statut == 'Brouillon' %}
+                    <form method="POST" action="{{ url_for('delete_po', po_id=bon_commande.id) }}" class="d-grid" 
+                          onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer ce BC?');">
+                        <button type="submit" class="btn btn-outline-danger">
+                            <i class="fas fa-trash"></i> Supprimer
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Audit Trail -->
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="fas fa-history"></i> Historique</h5>
+            </div>
+            <div class="card-body">
+                {% if audit_trail %}
+                <ul class="list-group list-group-flush">
+                    {% for trail in audit_trail[:10] %}
+                    <li class="list-group-item">
+                        <small>
+                            <strong>{{ trail.action }}</strong>
+                            {% if trail.field_name %}
+                            - {{ trail.field_name }}
+                            {% endif %}
+                            <br>
+                            {% if trail.old_value and trail.new_value %}
+                            {{ trail.old_value }} → {{ trail.new_value }}
+                            {% elif trail.new_value %}
+                            {{ trail.new_value }}
+                            {% endif %}
+                            <br>
+                            <span class="text-muted">{{ trail.user or 'System' }} - {{ trail.timestamp.strftime('%d/%m/%Y %H:%M') if trail.timestamp else '' }}</span>
+                        </small>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="text-muted">Aucun historique</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Lines -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-list"></i> Lignes de commande</h5>
+            </div>
+            <div class="card-body">
+                {% if bon_commande.lignes %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>N°</th>
+                                <th>REF</th>
+                                <th>DESCRIPTION</th>
+                                <th>COULEUR</th>
+                                <th>CODE</th>
+                                <th class="text-end">Qté</th>
+                                <th>Unité</th>
+                                <th class="text-end">Prix Unit.</th>
+                                <th class="text-end">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ligne in bon_commande.lignes %}
+                            <tr>
+                                <td>{{ ligne.numero }}</td>
+                                <td>{{ ligne.ref }}</td>
+                                <td>{{ ligne.description[:40] if ligne.description else '' }}</td>
+                                <td>{{ ligne.couleur }}</td>
+                                <td>{{ ligne.code }}</td>
+                                <td class="text-end">{{ "%.2f"|format(ligne.qte_cmde) }}</td>
+                                <td>{{ ligne.unite }}</td>
+                                <td class="text-end">{{ "%.2f"|format(ligne.prix_unitaire) }}</td>
+                                <td class="text-end">{{ "%.2f"|format(ligne.total_ligne) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-secondary">
+                            <tr>
+                                <td colspan="8" class="text-end"><strong>Total HT:</strong></td>
+                                <td class="text-end"><strong>{{ "%.2f"|format(bon_commande.total_ht) }} EUR</strong></td>
+                            </tr>
+                            <tr>
+                                <td colspan="8" class="text-end">Surcharge:</td>
+                                <td class="text-end">{{ "%.2f"|format(bon_commande.surcharge) }} EUR</td>
+                            </tr>
+                            <tr>
+                                <td colspan="8" class="text-end"><strong>Total TTC:</strong></td>
+                                <td class="text-end"><strong>{{ "%.2f"|format(bon_commande.total_ttc) }} EUR</strong></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="fas fa-inbox fa-2x"></i>
+                    <p class="mt-2">Aucune ligne de commande</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reject Modal -->
+{% if bon_commande.statut == 'En validation' %}
+<div class="modal fade" id="rejectModal" tabindex="-1" aria-labelledby="rejectModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="rejectModalLabel">Refuser le Bon de Commande</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('reject_po', po_id=bon_commande.id) }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="reason" class="form-label">Motif du refus:</label>
+                        <textarea class="form-control" id="reason" name="reason" rows="3" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-danger">Refuser</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+

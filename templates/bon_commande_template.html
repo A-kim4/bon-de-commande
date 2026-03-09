@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Bon de Commande</title>
+
+<style>
+
+body{
+    font-family: "Times New Roman", serif;
+    font-size:12px;
+    margin:40px;
+}
+
+.header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+}
+
+.logo{
+    width:160px;
+}
+
+.company{
+    text-align:right;
+    font-size:12px;
+}
+
+.title{
+    margin-top:20px;
+    text-align:center;
+    border:3px solid black;
+    padding:6px;
+    font-weight:bold;
+    font-size:16px;
+}
+
+.info-block{
+    margin-top:25px;
+    display:flex;
+    justify-content:space-between;
+}
+
+.supplier{
+    width:45%;
+}
+
+.po-info{
+    width:40%;
+}
+
+.po-info table{
+    width:100%;
+}
+
+.po-info td{
+    padding:2px 4px;
+}
+
+.main-table{
+    margin-top:25px;
+    width:100%;
+    border-collapse:collapse;
+}
+
+.main-table th{
+    background:#e8e0d4;
+    border:1px solid black;
+    padding:5px;
+    font-size:12px;
+}
+
+.main-table td{
+    border:1px solid black;
+    padding:5px;
+    text-align:center;
+}
+
+.total-table{
+    margin-top:10px;
+    width:300px;
+    float:right;
+    border-collapse:collapse;
+}
+
+.total-table td{
+    border:1px solid black;
+    padding:5px;
+}
+
+.section{
+    margin-top:40px;
+}
+
+.color-table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+.color-table th{
+    background:#e8e0d4;
+    border:1px solid black;
+    padding:5px;
+}
+
+.color-table td{
+    border:1px solid black;
+    padding:5px;
+    text-align:center;
+}
+
+.delivery{
+    margin-top:30px;
+}
+
+.signature{
+    margin-top:50px;
+}
+
+.signature img{
+    width:120px;
+}
+
+.invoice{
+    margin-top:40px;
+    border:2px solid red;
+    padding:10px;
+}
+
+.footer{
+    margin-top:40px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.footer img{
+    height:40px;
+}
+
+</style>
+</head>
+
+
+<body>
+
+<div class="header">
+
+<img src="images/logo.png" class="logo">
+
+<div class="company">
+<b>L'AVENIR SARL</b><br>
+LOT IVF 24 Fitroafana Ivato<br>
+BP 77 – 105 Antananarivo<br>
+MADAGASCAR<br>
+T: +261 32 11 349 12<br>
+</div>
+
+</div>
+
+
+<div class="title">
+BON DE COMMANDE / PURCHASE ORDER SHEET
+</div>
+
+
+
+<div class="info-block">
+
+<div class="supplier">
+
+<b>Fournisseur / Supplier</b><br><br>
+
+RT KNITS<br>
+Peupliers Avenue<br>
+11123 Pointe aux Sables<br>
+REP. OF MAURITIUS<br><br>
+
+A l'attention de :<br>
+Brinda JOORIAH<br>
+brinda.jooriah@rtkshare.com
+
+</div>
+
+
+<div class="po-info">
+
+<table>
+
+<tr>
+<td>Date :</td>
+<td>20/02/2026</td>
+</tr>
+
+<tr>
+<td>PO No :</td>
+<td>PO/2026/001 RTK</td>
+</tr>
+
+<tr>
+<td>OF No :</td>
+<td></td>
+</tr>
+
+<tr>
+<td>Devise :</td>
+<td>USD</td>
+</tr>
+
+<tr>
+<td>Client :</td>
+<td>AUBADE</td>
+</tr>
+
+</table>
+
+</div>
+
+</div>
+
+
+
+<table class="main-table">
+
+<tr>
+<th>N°</th>
+<th>REF</th>
+<th>DESCRIPTION</th>
+<th>COULEUR</th>
+<th>CODE</th>
+<th>QTE CMDE</th>
+<th>UNIT</th>
+<th>UNIT PRICE</th>
+<th>TOTAL</th>
+</tr>
+
+<tr>
+<td>1</td>
+<td>RT123</td>
+<td>Knitted Fabric</td>
+<td>Black</td>
+<td>BLK01</td>
+<td>500</td>
+<td>M</td>
+<td>3.20</td>
+<td>1600</td>
+</tr>
+
+</table>
+
+
+
+<table class="total-table">
+
+<tr>
+<td>TOTAL</td>
+<td>1600</td>
+</tr>
+
+<tr>
+<td>SURCHARGE</td>
+<td>0</td>
+</tr>
+
+<tr>
+<td><b>TOTAL TTC</b></td>
+<td><b>1600</b></td>
+</tr>
+
+</table>
+
+
+
+<div class="section">
+
+<b>Estimate Delivery Date approval dye batch</b>
+
+<table class="color-table">
+
+<tr>
+<th>Coloris</th>
+<th>LOT1</th>
+<th>LOT2</th>
+<th>LOT3</th>
+<th>LOT4</th>
+<th>LOT5</th>
+</tr>
+
+<tr>
+<td>Black</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+
+</table>
+
+</div>
+
+
+
+<div class="delivery">
+
+Date Livraison : S14<br><br>
+
+Termes de Paiement :<br>
+50% à la commande<br>
+50% avant livraison
+
+</div>
+
+
+
+<div class="signature">
+
+Validation de la Direction<br><br>
+
+<img src="images/stamp.png">
+
+</div>
+
+
+
+<div class="invoice">
+
+<b>Destinataire final sur les factures</b><br><br>
+
+LOT IVF 24 Fitroafana<br>
+IVATO 105 ANTANANIVO<br>
+MADAGASCAR<br>
+
+</div>
+
+
+
+<div class="footer">
+
+<div>
+Le mode de livraison vous sera communiqué<br>
+Shipment mode will be communicated
+</div>
+
+<div>
+
+<img src="images/higg.png">
+<img src="images/sedex.png">
+<img src="images/nlm.png">
+
+</div>
+
+</div>
+
+
+</body>
+</html>
+

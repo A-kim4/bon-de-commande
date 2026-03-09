@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Importer un fichier Excel{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="fas fa-upload"></i> Importer un fichier Excel</h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="file" class="form-label">Fichiers Excel (.xlsx, .xls)</label>
+                        <input type="file" class="form-control" id="file" name="file" multiple accept=".xlsx,.xls" required>
+                        <div class="form-text">Vous pouvez sélectionner plusieurs fichiers Excel.</div>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <h5><i class="fas fa-info-circle"></i> Instructions</h5>
+                        <ul class="mb-0">
+                            <li>Les fichiers doivent contenir les colonnes suivantes:
+                                <ul>
+                                    <li><strong>Fournisseur</strong> - Nom du fournisseur</li>
+                                    <li><strong>Référence matière</strong> - Référence du matériau</li>
+                                    <li><strong>Coloris</strong> - Couleur du matériau</li>
+                                    <li><strong>Code couleur</strong> - Code de la couleur</li>
+                                    <li><strong>Quantité finale à commander</strong> - Quantité à commander</li>
+                                    <li><strong>Prix unitaire</strong> - Prix par unité</li>
+                                    <li><strong>Manquant</strong> - Quantité manquante (doit être négative)</li>
+                                </ul>
+                            </li>
+                            <li>Seules les lignes avec une quantité positive et un manquant négatif seront importées.</li>
+                            <li>Un bon de commande (BC) sera créé pour chaque fournisseur.</li>
+                        </ul>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-file-import"></i> Importer et générer les BC
+                        </button>
+                        <a href="{{ url_for('index') }}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Retour
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

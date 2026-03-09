@@ -1,0 +1,10 @@
+{
+  "fields": {
+    "header": {"x":50, "y":750},
+    "supplier_block": {"x":50, "y":660},
+    "po_info": {"x":360, "y":720},
+    "table": {"x":40, "y":420, "width":520}
+  },
+  "date_format": "%d/%m/%Y",
+  "currency": "EUR"
+}

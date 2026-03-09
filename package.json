@@ -1,0 +1,12 @@
+{
+  "name": "bon-commande-pdf-generator",
+  "version": "1.0.0",
+  "description": "Puppeteer-based PDF generator for Bon de Commande",
+  "main": "pdf_generator.js",
+  "scripts": {
+    "generate": "node pdf_generator.js"
+  },
+  "dependencies": {
+    "puppeteer-core": "^22.15.0"
+  }
+}

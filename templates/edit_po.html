@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}Modifier le Bon de Commande{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1><i class="fas fa-edit"></i> Modifier le Bon de Commande</h1>
+    </div>
+    <div class="col-auto">
+        <a href="{{ url_for('view_po', po_id=bon_commande.id) }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Retour
+        </a>
+    </div>
+</div>
+
+<form method="POST">
+    <div class="row">
+        <!-- BC Information -->
+        <div class="col-md-4">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-info-circle"></i> Informations BC</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label"><strong>N° PO:</strong></label>
+                        <input type="text" class="form-control" value="{{ bon_commande.numero_po }}" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Fournisseur:</strong></label>
+                        <input type="text" class="form-control" value="{{ bon_commande.fournisseur.nom if bon_commande.fournisseur else 'N/A' }}" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Date:</strong></label>
+                        <input type="text" class="form-control" value="{{ bon_commande.date_creation.strftime('%d/%m/%Y') if bon_commande.date_creation else '-' }}" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Client:</strong></label>
+                        <input type="text" class="form-control" name="client" value="{{ bon_commande.client or 'SB' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label"><strong>OF No:</strong></label>
+                        <input type="text" class="form-control" name="of_no" value="{{ bon_commande.of_no or '' }}">
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-truck"></i> Livraison & Paiement</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Semaine de Livraison:</strong></label>
+                        <input type="text" class="form-control" name="semaine_livraison" 
+                               value="{{ bon_commande.semaine_livraison or '' }}" 
+                               placeholder="Ex: S14, W14">
+                        <small class="text-muted">À remplir manuellement</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Termes de Paiement:</strong></label>
+                        <input type="text" class="form-control" name="payment_terms" 
+                               value="{{ bon_commande.payment_terms or '' }}"
+                               placeholder="Ex: 50% à la commande 50% avant livraison">
+                        <small class="text-muted">À remplir manuellement</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header bg-warning">
+                    <h5 class="mb-0"><i class="fas fa-calculator"></i> Totaux</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Surcharge:</strong></label>
+                        <input type="number" class="form-control" name="surcharge" 
+                               value="{{ bon_commande.surcharge or 0 }}" step="0.01">
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between">
+                        <span><strong>Total HT:</strong></span>
+                        <span>{{ "%.2f"|format(bon_commande.total_ht) }} USD</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>Surcharge:</span>
+                        <span>{{ "%.2f"|format(bon_commande.surcharge) }} USD</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <strong>Total TTC:</strong>
+                        <strong>{{ "%.2f"|format(bon_commande.total_ttc) }} USD</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lines -->
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-list"></i> Lignes de commande</h5>
+                </div>
+                <div class="card-body">
+                    {% if lignes %}
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>N°</th>
+                                    <th>REF</th>
+                                    <th>DESCRIPTION</th>
+                                    <th>COULEUR</th>
+                                    <th>CODE</th>
+                                    <th>Qté</th>
+                                    <th>Unité</th>
+                                    <th>Prix Unit.</th>
+                                    <th>Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for ligne in lignes %}
+                                <tr>
+                                    <td>{{ ligne.numero }}</td>
+                                    <td>{{ ligne.ref }}</td>
+                                    <td>{{ ligne.description[:30] if ligne.description else '' }}</td>
+                                    <td>{{ ligne.couleur }}</td>
+                                    <td>{{ ligne.code }}</td>
+                                    <td>
+                                        <input type="number" name="qte_{{ ligne.id }}" 
+                                               value="{{ ligne.qte_cmde }}" 
+                                               class="form-control form-control-sm" 
+                                               style="width: 80px;" step="0.01">
+                                    </td>
+                                    <td>{{ ligne.unite }}</td>
+                                    <td>
+                                        <input type="number" name="prix_{{ ligne.id }}" 
+                                               value="{{ ligne.prix_unitaire }}" 
+                                               class="form-control form-control-sm" 
+                                               style="width: 80px;" step="0.01">
+                                    </td>
+                                    <td>{{ "%.2f"|format(ligne.total_ligne) }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="fas fa-inbox fa-2x"></i>
+                        <p class="mt-2">Aucune ligne de commande</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="mt-3">
+                <button type="submit" class="btn btn-success">
+                    <i class="fas fa-save"></i> Enregistrer les modifications
+                </button>
+                <a href="{{ url_for('view_po', po_id=bon_commande.id) }}" class="btn btn-secondary">
+                    Annuler
+                </a>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
+

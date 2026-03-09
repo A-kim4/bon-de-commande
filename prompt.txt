@@ -1,0 +1,134 @@
+Règles de stockage des BC par fournisseur
+Principe : chaque fournisseur possède un dossier dédié qui contient tous les BC générés pour ce fournisseur.
+
+Organisation : à l’intérieur du dossier fournisseur, les BC sont classés par année.
+
+Chemin de stockage : /output/{CODEFOURNISSEUR}/{YYYY}/PO-YYYY-XXX-CODE-NOMFEUILLE.pdf.
+
+Comportement automatique : lors de la génération d’un BC, l’application crée le dossier fournisseur et le sous‑dossier année si nécessaire, écrit le PDF et enregistre le chemin en base (pdf_path).
+
+Sécurité et sauvegarde : appliquer permissions par dossier et inclure /output dans la stratégie de backup.
+
+Génération du code fournisseur
+But : produire un code court, unique et stable pour chaque fournisseur (ex. RT KNITS → RTK, GREENTECH → GRT).
+
+Règle : le code est généré automatiquement à la création du fournisseur et stocké en base (fournisseurs.code).
+
+Contrainte : garantir unicité ; si collision, appliquer suffixe numérique ou stratégie de résolution et enregistrer la décision.
+
+Usage : le code est utilisé dans le nom de fichier et le chemin de stockage.
+
+Numérotation PO par fournisseur (règle stricte)
+Format du nom de fichier : PO-YYYY-XXX-CODE-NOMFEUILLE.pdf
+
+YYYY = année (ex. 2025)
+
+XXX = séquence 3 chiffres propre au fournisseur et à l’année (ex. 001)
+
+CODE = code fournisseur (ex. RTK, c'est juste une example quand le fournisseur change ça change ex pour GRENTCHS GRT, aisin de suite)
+
+NOMFEUILLE = nom de la feuille source nettoyé (ex:8U_PREPROD, 8Z_PREPROD, ...)
+
+Séquence isolée par fournisseur : chaque fournisseur a sa propre séquence 001, 002, 003, ....
+
+Exemple : si RTK a déjà 001 et 002, son prochain BC sera 003.
+
+GRT, fournisseur différent, commence à 001 indépendamment de RTK.
+
+Réinitialisation annuelle : la séquence redémarre à 001 chaque année pour chaque fournisseur.
+
+Atomicité : l’incrément doit être transactionnel (ex. SELECT ... FOR UPDATE) pour éviter doublons en cas de génération concurrente.
+
+Comportement en cas d’échec PDF : réserver le numéro en base avec statut failed plutôt que décrémenter automatiquement ; prévoir procédure manuelle ou réutilisation contrôlée.
+
+Exemples concrets
+Fournisseur	Code	Exemple chemin
+RT KNITS	RTK	/output/RTK/2025/PO-2025-001-RTK-8U_PREPROD.pdf
+GREENTECH	GRT	/output/GRT/2025/PO-2025-001-GRT-8Z_PREPROD.pdf
+Cas d’usage :
+
+Génération BC pour RTK (premier BC 2025) → PO-2025-001-RTK-8U_PREPROD.pdf dans /output/RTK/2025/.
+
+Génération BC pour GRT (premier BC 2025) → PO-2025-001-GRT-8Z_PREPROD.pdf dans /output/GRT/2025/.
+
+Si RTK génère un 3ᵉ BC → PO-2025-003-RTK-... même si GRT a PO-2025-002.
+
+Exigences d’implémentation et critères d’acceptation
+Implémentation : endpoint transactionnel POST /api/po-sequence/next qui renvoie po_no et bc_id après réservation atomique.
+
+Stockage : création automatique des dossiers et écriture du PDF dans /output/{CODE}/{YYYY}/. Mettre à jour bons_commande.pdf_path.
+
+NB: -Toutes les unité non son pas toutes P, prend le dans la table Unité ou U selon l'excel importer
+    -Les devise ne son pas toutes en $ il sa depend du fournisseur donc sa change
+
+Tests obligatoires :
+
+génération séquentielle par fournisseur (001,002,003) ;
+
+génération parallèle concurrente pour un même fournisseur sans doublons ;
+
+réinitialisation de la séquence à l’année suivante ;
+
+vérification que chaque PDF est stocké dans le dossier fournisseur correct.
+
+Traçabilité : enregistrer created_by, created_at, status et conserver l’Excel original pour audit.
+
+voici toutes les valeur ex: importer dans une quelquonque feuille excel
+
+CODE ITEM	DESCRIPTION / DEVELLOPER OU NON	U	COLORIS	CODE COLORIS	8U BLUH PREPROD	8U AMAO PREPROD	besoin RIHAB	TOTAL BESOIN	FOURNISSEUR	mail 1	FOURNISSEUR 2 	mail alternative	telephone	ADRESSE	PAYS	STOCK	MANQUE	minima	MULTIPLE	PRIX	A COMMANDER FF	COMMENTAIRE FF
+
+70199 BLEU BATIK	FABRIC ZUMBA LUREX  75%PA-R 11%PA 12%EA 2%PL  191,0 G/M² 267,4 G/ML LAIZE 138	M	BLEU BATIK		78,241	0		78,241	TISSAGES PERRIN	l.bernard@tissages-perrin.com			+33 47 655 59 00	Zoning Industriel, Les Chaumes, 38690 Le Grand-Lemps	France	47	-31,241				50	EN COURS/FOURNISSEUR CONTACTÉ PAR MAIL
+70199 BISTRO GREEN BIB1	FABRIC ZUMBA LUREX  75%PA-R 11%PA 12%EA 2%PL  191,0 G/M² 267,4 G/ML LAIZE 138	M	BISTRO GREEN BIB1		0	60,877		60,877	TISSAGES PERRIN	l.bernard@tissages-perrin.com			+33 47 655 59 00	Zoning Industriel, Les Chaumes, 38690 Le Grand-Lemps	France	59	-1,877				50	EN COURS/FOURNISSEUR CONTACTÉ PAR MAIL
+T07685 BLUH	TULLE LAIZE 138cm-69% PA 31% EA TULLE FORT 	M	BLUH		2,133	0		2,133	INPLET	info@inplet.si			+38 67 816 00 50 	Dolnje Brezovo 34, 8283 Blanca	Slovenie			80		8,84 €	80	BC A FAIRE SUR MINIMA ET LIVRAISON PARTIELLE
+T07685 AMAO	TULLE LAIZE 138cm-69% PA 31% EA TULLE FORT 	M	AMAO		0	2,182		2,182	INPLET	info@inplet.si			+38 67 816 00 50 	Dolnje Brezovo 34, 8283 Blanca	Slovenie			80		8,84 €	80	BC A FAIRE SUR MINIMA ET LIVRAISON PARTIELLE mais ok color aubade non reçu. Relance mail ce  5/3 chez marko
+7576 BLUH	LIGUABUE PA90 10%EA 150g/m² LAIZE 140CM	M	BLUH		2,156	0		2,156	ANTARES SRL	lucrezia@antares-co.it			+39 03 163 24 86	Via Provincial 26 - 22040 Anzano del Parco (CO)	Italie			300		5,35 €	300	ok color SMS?
+7576 AMAO	LIGUABUE PA90 10%EA 150g/m² LAIZE 140CM	M	AMAO		0	2,419		2,419	ANTARES SRL	lucrezia@antares-co.it			+39 03 163 24 86	Via Provincial 26 - 22040 Anzano del Parco (CO)	Italie			300		5,35 €	300	ok color SMS?
+3096 NOIR	MAILLE BLOQUE MB 20018A/140	M	NOIR		2,654	2,014		4,668	AVIO SAS	aavio@andreavio.fr			+33 32 776 53 59	133 Rue Henri Barbusse. 59540 Caudry, France	France	391						valider stock dispo
+EL040-20.6 NOIR	GOMME 6MM * 0,5MM	M	NOIR		298,09	296,91		595	PLYMOUTH	contact@plymouth.fr			+33 47 209 29 29	21, Allée du Rhône BP1, 69551 - FEYZIN	France							gomme validée par étude?
+EL040-20.8 NOIR	GOMME 8MM * 0,5MM	M	NOIR		751,46	492,737		1244,197	PLYMOUTH	contact@plymouth.fr			+33 47 209 29 29	21, Allée du Rhône BP1, 69551 - FEYZIN	France							gomme validée par étude?
+EL040-20.10 NOIR	GOMME 10MM * 0,5MM	M	NOIR		145,46	137,41		282,87	PLYMOUTH	contact@plymouth.fr			+33 47 209 29 29	21, Allée du Rhône BP1, 69551 - FEYZIN	France							gomme validée par étude?
+1957/12 BLUH	Antiglisse 12mm	M	BLUH		29,2	0		29,2	GROBELASTIC, S.A.	grobel@grobelastic.es			+34 93 795 16 00	Ctra. Sant Celoni,165, 08358 Arenys de Munt, Barcelona	Espagne							en développement couleur chercher proposition stock au cas où!
+1957/12 AMAO	Antiglisse 12mm	M	AMAO		0	6,4		6,4	GROBELASTIC, S.A.	grobel@grobelastic.es			+34 93 795 16 00	Ctra. Sant Celoni,165, 08358 Arenys de Munt, Barcelona	Espagne							en développement couleur chercher proposition stock au cas où!
+10657	PLAQUE METAL AUBADE METPLAT NPRE806ZT	P	GOLD					0	SERAM EUROPE	agambina@seram.com		sdegoutte@seram.com	+33 47 735 00 39	ZI du Champ de Berre - 43240 Saint Just Malmont	France			3000		 0,25 € 		ANNULE
+78374 85B	ARMATURE  PT-170MM (pour TS)	JX 	JAUNE 		4	4	2	10	ART MARTIN	c.truglia@art-martin.com		Marina CARON <m.caron@art-martin.com> 	+33 47 265 32 44	60 Rue Lucette et René Desgrand, 69100 Villeurbanne	France			500	50	 0,1059 € 		en attente analyse stock et retour fournisseur
+78374 90B	ARMATURE  PT-185MM (pour TM)	JX 	VERT 		4	70	2	76	ART MARTIN	c.truglia@art-martin.com		Marina CARON <m.caron@art-martin.com> 	+33 47 265 32 44	60 Rue Lucette et René Desgrand, 69100 Villeurbanne	France			500	50	 0,1059 € 		en attente analyse stock et retour fournisseur
+78374 95B	ARMATURE  PT-200MM (pour TL)	JX 	ROUGE 		4	5	2	11	ART MARTIN	c.truglia@art-martin.com		Marina CARON <m.caron@art-martin.com> 	+33 47 265 32 44	60 Rue Lucette et René Desgrand, 69100 Villeurbanne	France			500	50	 0,1059 € 		en attente analyse stock et retour fournisseur
+78340 100B	ARMATURE  GT-100MM (pour TXL)	JX 	BLEU		2	2	2	6	ART MARTIN	c.truglia@art-martin.com		Marina CARON <m.caron@art-martin.com> 	+33 47 265 32 44	60 Rue Lucette et René Desgrand, 69100 Villeurbanne	France			500	50	 0,1107 € 		en attente analyse stock et retour fournisseur
+78340 105B	ARMATURE  GT-105MM (pour TXXL)	JX 	ORANGE 		0	0	2	2	ART MARTIN	c.truglia@art-martin.com		Marina CARON <m.caron@art-martin.com> 	+33 47 265 32 44	60 Rue Lucette et René Desgrand, 69100 Villeurbanne	France			500	50	 0,1107 € 		en attente analyse stock et retour fournisseur
+78344 85B	ARMATURE 20.10 85B  371 MM	JX 	JAUNE 		3	3	2	8	ART MARTIN	c.truglia@art-martin.com		Marina CARON <m.caron@art-martin.com> 	+33 47 265 32 44	60 Rue Lucette et René Desgrand, 69100 Villeurbanne	France			500	50	 0,1453 € 		en attente analyse stock et retour fournisseur
+78344 90B	ARMATURE 20.10 90B-85C  397MM	JX 	VERT 		64	5	3	72	ART MARTIN	c.truglia@art-martin.com		Marina CARON <m.caron@art-martin.com> 	+33 47 265 32 44	60 Rue Lucette et René Desgrand, 69100 Villeurbanne	France			500	50	 0,1453 € 		en attente analyse stock et retour fournisseur
+78344 95B	ARMATURE 20.10  95B-90C-85D   423MM	JX 	ROUGE 		3	3	2	8	ART MARTIN	c.truglia@art-martin.com		Marina CARON <m.caron@art-martin.com> 	+33 47 265 32 44	60 Rue Lucette et René Desgrand, 69100 Villeurbanne	France			500	50	 0,1453 € 		en attente analyse stock et retour fournisseur
+78387 100B	ARMATURE 23.13 100B-95C-90D-85E   449MM	JX 	BLEU 		5	5	2	12	ART MARTIN	c.truglia@art-martin.com		Marina CARON <m.caron@art-martin.com> 	+33 47 265 32 44	60 Rue Lucette et René Desgrand, 69100 Villeurbanne	France			500	50	 0,1511 € 		en attente analyse stock et retour fournisseur
+78387 105B	ARMATURE 23.13 105B-100C-95D-90E  475MM	JX 	ORANGE 		3	3	2	8	ART MARTIN	c.truglia@art-martin.com		Marina CARON <m.caron@art-martin.com> 	+33 47 265 32 44	60 Rue Lucette et René Desgrand, 69100 Villeurbanne	France			500	50	 0,1511 € 		en attente analyse stock et retour fournisseur
+78387 110B	ARMATURE 23.13 100D-95E	JX 	BLACK		1	1	2	4	ART MARTIN	c.truglia@art-martin.com		Marina CARON <m.caron@art-martin.com> 	+33 47 265 32 45	61 Rue Lucette et René Desgrand, 69100 Villeurbanne	France			500	50	 0,1511 € 		en attente analyse stock et retour fournisseur
+78375 85B	ARMATURE 20.06 180MM pour TS	JX 	JAUNE		3	4	2	9	ART MARTIN	c.truglia@art-martin.com		Marina CARON <m.caron@art-martin.com> 	+33 47 265 32 46	62 Rue Lucette et René Desgrand, 69100 Villeurbanne	France			500	50	 0,1059 € 		en attente analyse stock et retour fournisseur
+78375 90B	ARMATURE 20.06 192MM pour TM	JX 	VERT		62	4	2	68	ART MARTIN	c.truglia@art-martin.com		Marina CARON <m.caron@art-martin.com> 	+33 47 265 32 47	63 Rue Lucette et René Desgrand, 69100 Villeurbanne	France			500	50	 0,1059 € 		en attente analyse stock et retour fournisseur
+78375 95B	ARMATURE 20.06 204MM pour TL	JX 	ROUGE		3	3	2	8	ART MARTIN	c.truglia@art-martin.com		Marina CARON <m.caron@art-martin.com> 	+33 47 265 32 48	64 Rue Lucette et René Desgrand, 69100 Villeurbanne	France			500	50	 0,1059 € 		en attente analyse stock et retour fournisseur
+78386 100B	ARMATURE 22.08 216MM pour TXL	JX 	BLEU		3	3	2	8	ART MARTIN	c.truglia@art-martin.com		Marina CARON <m.caron@art-martin.com> 	+33 47 265 32 49	65 Rue Lucette et René Desgrand, 69100 Villeurbanne	France			500	50	 0,1107 € 		en attente analyse stock et retour fournisseur
+78386 105B	ARMATURE 22.08 228MM pour T2XL	JX 	ORANGE		2	2	2	6	ART MARTIN	c.truglia@art-martin.com		Marina CARON <m.caron@art-martin.com> 	+33 47 265 32 50	66 Rue Lucette et René Desgrand, 69100 Villeurbanne	France			500	50	 0,1107 € 		en attente analyse stock et retour fournisseur
+78394 PT	ARMATURE U LENGTH 144	P			65	8	4	77	ART MARTIN	c.truglia@art-martin.com		Marina CARON <m.caron@art-martin.com> 	+33 47 265 32 51	67 Rue Lucette et René Desgrand, 69100 Villeurbanne	France			500	50	 0,40 € 		en attente analyse stock et retour fournisseur
+78342 GT	ARMATURE U LENGTH 173	P			8	8	4	20	ART MARTIN	c.truglia@art-martin.com		Marina CARON <m.caron@art-martin.com> 	+33 47 265 32 52	68 Rue Lucette et René Desgrand, 69100 Villeurbanne	France			500	50	 0,4000 € 		en attente analyse stock et retour fournisseur
+09181 BLUH	SANGLAGE PAE-10MM-50/30CC EASYTUBE	M	BLUH		64,95	0		64,95	ODEA	cbouchet@odea-europe.com		sales@odea-europe.com	+33 47 743 48 94 	38/40 Rue de la Croix de Mission BP 40334 42015 Saint-Etienne Cedex 2	France			1000		 0,9764 € 	1000	
+09181 AMAO	SANGLAGE PAE-10MM-50/30CC EASYTUBE	M	AMAO		48,19	123,85		172,04	ODEA	cbouchet@odea-europe.com		sales@odea-europe.com	+33 47 743 48 94 	38/40 Rue de la Croix de Mission BP 40334 42015 Saint-Etienne Cedex 2	France			1000		 0,9764 € 	1000	en cours validation coloris fournisseur prévu S11
+BA1R 6	BALEINE  6MM	PCS	TRANSPARENT		28	162		190	ART MARTIN	c.truglia@art-martin.com		Marina CARON <m.caron@art-martin.com> 	+33 47 265 32 44	60 Rue Lucette et René Desgrand, 69100 Villeurbanne	France			1000	1000	0,0415	1000	à compiler avec armatures
+BA1R 7	BALEINE 7MM	PCS	TRANSPARENT		146	32		178	ART MARTIN	c.truglia@art-martin.com		Marina CARON <m.caron@art-martin.com> 	+33 47 265 32 44	60 Rue Lucette et René Desgrand, 69100 Villeurbanne	France			1000	1000	0,0415	1000	à compiler avec armatures
+Z6912C ART038	BELIERE ZAMAC 12MM	P	GOLD		146	32		178	ART MARTIN	c.truglia@art-martin.com		Marina CARON <m.caron@art-martin.com> 	+33 47 265 32 44	60 Rue Lucette et René Desgrand, 69100 Villeurbanne	France			1000	1000	0,1443	1000	
+Z6773C ART038	REGLETTE 13MM	P	GOLD		332	234		566	ART MARTIN	c.truglia@art-martin.com		Marina CARON <m.caron@art-martin.com> 	+33 47 265 32 44	60 Rue Lucette et René Desgrand, 69100 Villeurbanne	France	600		1000	1000	0,1039		
+Z6711C ART038	ANNEAU ZAMAC 12MM	P	GOLD		186	202		388	ART MARTIN	c.truglia@art-martin.com		Marina CARON <m.caron@art-martin.com> 	+33 47 265 32 44	60 Rue Lucette et René Desgrand, 69100 Villeurbanne	France	216	-172	1000	1000	0,0963	1000	
+SY2041 23*30MM	METAL CLASP 23MM X 30MM (pour Taille SML/85-90-95)	P	GOLD		147	98	18	263	GRUPO MADOLAZ	rafa.plaza@grupomadolaz.es			+34 95 259 53 88	C. Penuelas, 11, 29120 Alhaurin el Grande, Malaga	Espagne							ATTENTE STOCK DISPO OU INFO FOURNISSEUR
+SY2041 23*40MM	METAL CLASP 23MM X 40MM (pour Taille XL-XL/100-105)	P	GOLD		19	19	18	56	GRUPO MADOLAZ	rafa.plaza@grupomadolaz.es			+34 95 259 53 88	C. Penuelas, 11, 29120 Alhaurin el Grande, Malaga	Espagne							ATTENTE STOCK DISPO OU INFO FOURNISSEUR
+FIL COTON 98NTG	FIL POLY THREAD/FIL POLY (5000)/CONE	C	BLUH		2,882	0		2,882	COATS ROUMANIE	katarzyna.kaminska@coats.com		sales.romania@coats.com	+40 26 620 72 07	Nicolae Balcescu No.71,Odorheiu Secuiesc,535600 	Roumanie							OK SMS mail du client le 11-02-265
+FIL COTON 71XTF	FIL POLY THREAD/FIL POLY (5000)/CONE	C	AMAO		0	2,131		2,131	COATS ROUMANIE	katarzyna.kaminska@coats.com		sales.romania@coats.com	+40 26 620 72 07	Nicolae Balcescu No.71,Odorheiu Secuiesc,535600 	Roumanie							OK SMS mail du client le 11-02-265
+SURFILOR 98NTG	FIL A DEVELLOPER	C	BLUH		10,795	0		10,795	COATS ROUMANIE	katarzyna.kaminska@coats.com		sales.romania@coats.com	+40 26 620 72 07	Nicolae Balcescu No.71,Odorheiu Secuiesc,535600 	Roumanie							OK SMS mail du client le 11-02-265
+SURFILOR 71XTF	FIL A DEVELLOPER	C	AMAO		0	8,41		8,41	COATS ROUMANIE	katarzyna.kaminska@coats.com		sales.romania@coats.com	+40 26 620 72 07	Nicolae Balcescu No.71,Odorheiu Secuiesc,535600 	Roumanie							OK SMS mail du client le 11-02-265
+CARELABEL	Care label 	P			426	312		738	A DEVELLOPER													
+STICKER	Sticker	P			426	312		738	A DEVELLOPER													
+POLYBAG	Poly bag	P			426	312		738	A DEVELLOPER													
+WOVENTAB	griffe tissé (code: 10649)	P	NOIR		426	312		738	NEYRET	Sophie Bianca: sbianca@neyret.com												attente analyse stock aubade
+HANGTAG	Hangtag	P			426	312		738	A DEVELLOPER													
+LEAFLET	Leaflet + RUBAN SATIN 2MM	P			426	312		738	SED EDMOND SINELNIKOFF	sedoffice@gmail.com			+0611632418									
+CARTON	Carton	P			26,625	19,5		46,125	A DEVELLOPER													
+BOXES	Boxes	P			426	312		738	SMIC	Marie-Pierre.Ogier@smic.fr	GROUPE TOURNEVILLE	Louis.Goustour@groupe-tourneville.fr										
+FOND HYGIENIQUE	Standard BLUE "brief shape" Polyethylene clear plastic paper-non-branded	P			260	195		455	SANTOUL	Franck.martin@santoul.fr			+33 47 224 27 01	Les Ayats-21Rue de Guenas 69390 Millery	France	6000						ok stock
+
+

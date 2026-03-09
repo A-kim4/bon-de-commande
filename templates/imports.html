@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Historique des imports{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1><i class="fas fa-history"></i> Historique des imports</h1>
+    </div>
+    <div class="col-auto">
+        <a href="{{ url_for('upload') }}" class="btn btn-primary">
+            <i class="fas fa-upload"></i> Nouvel import
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if imports %}
+        <div class="table-responsive">
+            <table class="table table-hover table-striped">
+                <thead class="table-dark">
+                    <tr>
+                        <th>ID</th>
+                        <th>Nom du fichier</th>
+                        <th>Date d'import</th>
+                        <th>Nombre de lignes</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for imp in imports %}
+                    <tr>
+                        <td>{{ imp.id }}</td>
+                        <td>{{ imp.nom_fichier }}</td>
+                        <td>{{ imp.date_import.strftime('%d/%m/%Y %H:%M') if imp.date_import else '-' }}</td>
+                        <td>{{ imp.nombre_lignes }}</td>
+                        <td>
+                            {% if imp.statut == 'Terminé' %}
+                            <span class="badge bg-success">Terminé</span>
+                            {% elif imp.statut == 'En cours' %}
+                            <span class="badge bg-warning">En cours</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ imp.statut }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-inbox fa-4x text-muted"></i>
+            <p class="mt-3 text-muted">Aucun import trouvé.</p>
+            <a href="{{ url_for('upload') }}" class="btn btn-primary">
+                <i class="fas fa-upload"></i> Importer un fichier
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
